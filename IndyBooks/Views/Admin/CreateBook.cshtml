@@ -3,8 +3,8 @@
 @{
     Layout = "_Layout";
     ViewBag.Title = "Create Book";
-    //TODO: Make the Author's select list easier to use by sorting it
-    var AuthorListItems = Model.Authors;
+    //DONE: Make the Author's select list easier to use by sorting it
+    var AuthorListItems = Model.Authors.OrderBy( w => w.Name );
 
 }
 <h3>Add New Book</h3>
