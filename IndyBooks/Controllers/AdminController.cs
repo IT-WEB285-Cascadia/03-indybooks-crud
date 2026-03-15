@@ -24,7 +24,8 @@ namespace IndyBooks.Controllers;
         public IActionResult RemoveBook(long id)
         {
             //TODO: Remove the Book associated with the given id number; Save Changes
-
+            _db.Books.Remove(_db.Books.Find(id));
+            _db.SaveChanges();
 
             return RedirectToAction("Index");
         }
@@ -37,9 +38,16 @@ namespace IndyBooks.Controllers;
             IEnumerable<Book> books;
            
             //TODO: diplay a single book with the given id if its greater than zero
+            if (id > 0)
+            {
+                books = _db.Books.Where(b => b.Id == id);
+            }
 
              // otherwise return the entire set of books
+            else
+            {
                books = _db.Books.OrderBy(b => b.SKU);
+            }
             
             var searchResults = new SearchResultsVM
             {
@@ -67,15 +75,32 @@ namespace IndyBooks.Controllers;
         [HttpPost]
         public IActionResult CreateBook(CreateBookVM createBookVM, long bookId)
         {
+            int x = 0;
             //TODO: Build the Writer object for the given Book, using the view Model info.
             // HINT: you will need to do it differently based on what the user entered
             //    - the VM contains an AuthorId, then get the Author object from the DbContext
             //    - the VM contains an AuthorName, then create a new Author object and Add it to the DbContext
             Writer writer = null;
 
+            writer =_db.Writers.SingleOrDefault(a => a.Id == createBookVM.AuthorId);
+
+            if (writer == null)
+            {
+                writer = new Writer
+                {
+                    Name = createBookVM.AuthorName
+                };
+                _db.Writers.Add(writer);
+            }
 
             //Builds the Book using the parameter data and your newly created author.
             //TODO: AFTER COMPLETING the UpdateBook method,adjust this code to make sure to only create a new book when the needed
+            if (bookId == 0)
+            {
+                bookId = _db.Books.Max(b => b.Id) + 1;
+                x = 1;
+            }
+            
             Book book = new Book
             {
                 Title = createBookVM.Title,
@@ -86,9 +111,11 @@ namespace IndyBooks.Controllers;
             };
 
             //TODO: Add the new book to the DbContext (or just skip to SaveChanges for an existing book update)
+            if (x == 1) 
+            {
+            _db.Books.Add(book);
+            }
             
-            
-
             _db.SaveChanges();
 
             //Shows the new book by passing the Book's id to the Index Action 
@@ -101,13 +128,19 @@ namespace IndyBooks.Controllers;
          */
          
          [HttpGet]
-         public IActionResult UpdateBook(long bookId)
+         public IActionResult UpdateBook(long id)
         {
             //TODO: Write a method to load book info into the ViewModel for the CreateBook View
-            Book book = null;
+            Book book = _db.Books.Single(b => b.Id == id);
             var bookVM = new CreateBookVM
             {
-
+                Authors = _db.Writers,
+                AuthorId = book.Author.Id,
+                AuthorName = book.Author.Name,
+                BookId = id,
+                Title = book.Title,
+                SKU = book.SKU,
+                Price = book.Price
             };
             return View("CreateBook", bookVM);
             
